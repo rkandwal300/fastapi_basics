@@ -16,7 +16,8 @@ class Settings:
     db_name: str = os.getenv("DATABASE_NAME","my-easy-cart")
     secret_key: str =os.getenv("SECRET_KEY","")
     algorithm: str =os.getenv("ALGORITHM","")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES","30"))
+    access_token_expire_minutes: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES","30"))
+    refresh_token_expire_minutes: int = int(os.getenv("REFRESH_TOKEN_EXPIRE_MINUTES","60"))
 
     @property
     def is_production(self)->bool:

@@ -1,10 +1,13 @@
-"""FastAPI application entry point for the VM Recommender API."""
+"""FastAPI application entry point for the application"""
 import logging
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from database.connection import MongoManager
+
 from app.routers import api_router
+from app.exceptions import register_exception_handler
+from database.connection import MongoManager
 from core.settings import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -37,4 +40,5 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+register_exception_handler(app)
 app.include_router(api_router)

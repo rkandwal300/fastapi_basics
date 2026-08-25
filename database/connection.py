@@ -4,9 +4,10 @@ from typing import Any
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from pymongo.errors import PyMongoError
 from core.settings import settings
-logger: logging.Logger = logging.getLogger(__name__)
+from database.collections import Collections
 
-REQUIRED_COLLECTIONS=["users"]
+logger: logging.Logger = logging.getLogger(__name__)
+REQUIRED_COLLECTIONS=[Collections.USERS.value]  # Add other required collections here as needed
 
 class MongoManager:
     """This class responsible for handling mongo db connection."""
@@ -59,6 +60,9 @@ class MongoManager:
             else:
                 await cls.db.create_collection(collection_name)
                 logger.info("Collection %s created in db.", collection_name)
+
+        await cls.db[Collections.USERS].create_index("email", unique=True)
+        logger.info("Unique index ensured on users.email.")
 
     @classmethod
     def get_database(cls) -> AsyncIOMotorDatabase[Any]:

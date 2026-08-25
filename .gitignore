@@ -1,0 +1,11 @@
+.env*
+*.h5
+__pycache__/
+*.pyc
+.env
+logs/
+venv/
+.vscode/
+test_reports/
+/.claude
+/.cline_storage 

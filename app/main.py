@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database.connection import MongoManager
-from api.routers import api_router
+from app.routers import api_router
 from core.settings import settings
 
 logging.basicConfig(level=logging.INFO)

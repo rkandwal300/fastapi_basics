@@ -9,8 +9,6 @@ from app.dependencies.auth import CurrentUser, VerifiedUser, RequireRole
 from app.services.user_service import UserService  
 from app.dependencies.user import get_user_service
 
-from typing import Any
-
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 @router.post("/signup")
@@ -31,12 +29,13 @@ async def login(
     payload:LoginPayload,
     service: UserService = Depends(get_user_service)
     ):
-        auth_tokens = await service.login(payload=payload)
-        return AppResponse(
-                status="ok",
-                message="Logged successfully.",
-                data=auth_tokens
-            )
+    """This endpoint is used for user login"""
+    auth_tokens = await service.login(payload=payload)
+    return AppResponse(
+            status="ok",
+            message="Logged successfully.",
+            data=auth_tokens
+        )
 
 @router.post("/refresh-token")
 async def generate_new_tokens(
@@ -51,14 +50,14 @@ async def generate_new_tokens(
             data=auth_tokens
         )
 
-@router.post("/otp-generate")
-async def generate_otp(body:Any, user: AccessTokenSchema=Depends(CurrentUser())):
+@router.get("/otp-generate")
+async def generate_otp( user: AccessTokenSchema=Depends(CurrentUser())):
     return {
         "message":"OTP generated successfully"
     }
 
-@router.post("/otp-verify")
-async def verify_otp(body:Any, user: AccessTokenSchema=Depends(CurrentUser())):
+@router.get("/otp-verify")
+async def verify_otp( user: AccessTokenSchema=Depends(CurrentUser())):
     return {
         "message":"OTP generated successfully"
     }

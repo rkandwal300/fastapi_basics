@@ -7,7 +7,7 @@ from app.core.settings import Settings
 from app.services.token_service import TokenService
 from app.exceptions.custom import EmailIsNotVerified
 from app.dependencies.settings import get_settings
-
+from app.exceptions.custom import TokenExpiredError, InvalidCredentialsError
 security = HTTPBearer(auto_error=True)
 
 def get_token_service(settings: Settings = Depends(get_settings)) -> TokenService:
@@ -21,11 +21,15 @@ class CurrentUser:
     """
     async def __call__(
         self,
-        credentials:HTTPAuthorizationCredentials = Depends(security),
-        token_service:TokenService = Depends(get_token_service)
-        ) -> AccessTokenSchema:
-            user_data = token_service.verify_access_token(credentials.credentials)
-            return user_data
+        credentials: HTTPAuthorizationCredentials = Depends(security),
+        token_service: TokenService = Depends(get_token_service),
+    ) -> AccessTokenSchema:
+        try:
+            return token_service.verify_access_token(credentials.credentials)
+        except TokenExpiredError:
+            raise HTTPException(status_code=401, detail="Token has expired", headers={"WWW-Authenticate": "Bearer"})
+        except InvalidCredentialsError:
+            raise HTTPException(status_code=401, detail="Could not validate credentials", headers={"WWW-Authenticate": "Bearer"})
 
 class VerifiedUser:
     """

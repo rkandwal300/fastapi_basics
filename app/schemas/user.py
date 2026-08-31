@@ -42,7 +42,7 @@ class PasswordMixin(BaseModel):
 class LoginPayload(PasswordMixin):
     """Schema used for login"""
     model_config=ConfigDict(extra="ignore")
-    email=Annotated[EmailStr, Field(..., description="The email address of the user.")]
+    email: Annotated[EmailStr, Field(..., description="The email address of the user.")]
 
 class UserBaseSchema(BaseModel):
     """Shared fields across all user schemas."""

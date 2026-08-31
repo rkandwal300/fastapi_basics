@@ -47,7 +47,7 @@ class UserService():
         return tokens
 
     async def login(self, payload: LoginPayload) -> TokenResponse:
-        """This servive use for login authentication."""
+        """This service use for login authentication."""
         user_doc = await self._repository.find_user_by_email_with_password(email=str(payload.email))
         if user_doc is None:
             raise UserDoesNotExistsError()

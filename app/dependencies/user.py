@@ -2,7 +2,7 @@ from typing import Any
 from fastapi import Depends
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-from core.settings import Settings
+from app.core.settings import Settings
 from app.services.user_service import UserService 
 from app.dependencies.settings import get_db, get_settings
 

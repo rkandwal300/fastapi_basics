@@ -7,8 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers import api_router
 from app.exceptions import register_exception_handler
-from database.connection import MongoManager
-from core.settings import settings
+from app.database.connection import MongoManager
+from app.core.settings import settings
 
 logging.basicConfig(level=logging.INFO)
 

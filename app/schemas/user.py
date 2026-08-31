@@ -4,24 +4,27 @@ from enum import Enum
 from datetime import datetime, timezone
 from typing import Annotated, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, EmailStr, field_validator
+from app.database.roles import Roles
 
-class AuthProvider(str,Enum):
+class AuthProvider(str, Enum):
+    """Enumeration of supported authentication providers."""
     GOOGLE = "google"
     LOCAL = "local"
 
-class CreateUserPayload(BaseModel):
-    """The pydantic payload for the signin user api."""
+class AuthProviderSchema(BaseModel):
+    """Embedded document for a linked auth provider."""
     model_config = ConfigDict(extra="ignore")
-    full_name: Annotated[str, Field(..., description="The name of the user.", min_length=5, )]
-    email: Annotated[EmailStr, Field(..., description="The email address of the user.", min_length=5)]
+    provider: AuthProvider
+    provider_user_id: Optional[str] = None
+    linked_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PasswordMixin(BaseModel):
+    """Reusable password field with validation."""
     password: Annotated[str, Field(..., description="The password of the user.")]
 
     @field_validator("password")
     @classmethod
     def validate_password(cls, value: str) -> str:
-        """Validate the password field."""
-        if not value:
-            raise ValueError("Password is required.")
         if len(value) < 6 or len(value) > 30:
             raise ValueError("Password must be between 6 and 30 characters.")
         if re.search(r"\s", value):
@@ -36,52 +39,55 @@ class CreateUserPayload(BaseModel):
             raise ValueError("Password must contain at least one special character.")
         return value
 
-class AuthProviderSchema(BaseModel):
-    """The pydantic schema for the auth providers model."""
-    model_config = ConfigDict(extra="ignore")
-    
-    provider: Annotated[str, Field(..., description="The name of the auth provider.")]
-    provider_user_id: Annotated[Optional[str], Field( default=None, description="The unique identifier of the user in the auth provider.",)]
-    linked_at:datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+class LoginPayload(PasswordMixin):
+    """Schema used for login"""
+    model_config=ConfigDict(extra="ignore")
+    email=Annotated[EmailStr, Field(..., description="The email address of the user.")]
 
-class CreateUserSchema(BaseModel):
-    """The pydantic schema for the create user model.""" 
-    model_config = ConfigDict(extra="ignore")
-    
+class UserBaseSchema(BaseModel):
+    """Shared fields across all user schemas."""
+    model_config = ConfigDict(extra="allow")
+    full_name: Annotated[str, Field(..., min_length=5, description="The full name of the user.")]
     email: Annotated[EmailStr, Field(..., description="The email address of the user.")]
-    email_verified: Annotated[bool, Field(..., description="Whether the user's email address has been verified.")]
-    full_name: Annotated[str, Field(..., description="The full name of the user.")]
-    hashed_password: Annotated[str, Field(..., description="The hashed password of the user.")]
-    is_active: Annotated[bool, Field(..., description="Whether the user is active.")]
-    roles: Annotated[List[str], Field(..., description="The roles assigned to the user.")]
-    auth_providers: Annotated[List[AuthProviderSchema], Field(..., description="The authentication providers linked to the user.")]
+
+class CreateUserPayload(UserBaseSchema, PasswordMixin):
+    """Request body for user signup."""
+    model_config = ConfigDict(extra="ignore")
+class CreateUserSchema(UserBaseSchema):
+    """Internal schema for writing a user document to the DB."""
+    hashed_password: Annotated[str, Field(..., description="Bcrypt hash of the user's password.")]
+    email_verified: bool = False
+    is_active: bool = True
+    roles: List[str] = Field(default_factory=lambda: [Roles.USER])
+    auth_providers: List[AuthProviderSchema] = Field(default_factory=lambda: [])
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_login_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class UserSchema(BaseModel):
-    """The pydantic schema for the user model.""" 
-    model_config = ConfigDict(extra="ignore")
-    id: Annotated[str, Field(..., alias="_id", description="The unique identifier of the user.")]
-    email: Annotated[EmailStr, Field(..., description="The email address of the user.")]
-    email_verified: Annotated[bool, Field(..., description="Whether the user's email address has been verified.")]
-    full_name: Annotated[str, Field(..., description="The full name of the user.")]
-    hashed_password: Annotated[str, Field(..., description="The hashed password of the user.")]
-    is_active: Annotated[bool, Field(..., description="Whether the user is active.")]
-    roles: Annotated[List[str], Field(..., description="The roles assigned to the user.")]
-    auth_providers: Annotated[List[AuthProviderSchema], Field(..., description="The authentication providers linked to the user.")]
-    created_at: Annotated[datetime, Field(..., description="The date and time when the user was created.")]
-    updated_at: Annotated[datetime, Field(..., description="The date and time when the user was last updated.")]
-    last_login_at: Annotated[datetime, Field(..., description="The date and time when the user last logged in.")]
-
-class UpdateUserSchema(BaseModel):
-    """Partial update schema — all fields optional except updated_at."""
-    model_config = ConfigDict(extra="ignore")
-    email: Optional[EmailStr] = None
-    email_verified: Optional[bool] = None
-    full_name: Optional[str] = None
-    hashed_password: Optional[str] = None
-    is_active: Optional[bool] = None
+class UserSchema(UserBaseSchema):
+    """API response shape for a user — never exposes hashed_password."""
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    id: Annotated[str, Field(..., alias="_id")]
+    email_verified: bool
+    is_active: bool
+    roles: List[str]
+    auth_providers: List[AuthProviderSchema]
+    created_at: datetime
+    updated_at: datetime
     last_login_at: Optional[datetime] = None
+
+class UserDocument(UserBaseSchema):
+    """Internal DB read schema — includes hashed_password. Never expose via API."""
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    id: Annotated[str, Field(..., alias="_id")]
+    hashed_password: str
+    email_verified: bool
+    is_active: bool
+    roles: List[str]
+
+class UpdateUserSchema(UserBaseSchema):
+    """Partial update — all fields optional."""
+    model_config = ConfigDict(extra="ignore") 
+    email_verified: Optional[bool] = None
     roles: Optional[List[str]] = None
-    auth_providers: Optional[List[AuthProviderSchema]] = None
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
